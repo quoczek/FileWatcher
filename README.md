@@ -4,7 +4,7 @@ its just a simple bash script that when ran checks if u have 5 folders on ur pc 
 if it finds a file like that it checks its extension (.mp4, .mp3 etc.) if it finds one it puts it into the right folder where u can then find it easily
 
 how to set up:
-yeah on linux its easy cuz u can just run it
+yeah on linux it will work but not rn but i will make a version for linux soon.
 but on windows install https://gitforwindows.org/ and run it inside it
 
 # thx for reading and star cuz it gives me motivation
