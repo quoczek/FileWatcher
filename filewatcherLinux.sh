@@ -1,29 +1,54 @@
-echo File watcher script initialized.
+#!/usr/bin/env bash
 
-mkdir -p $HOME/Desktop/FileWatcherfiles
-mkdir -p $HOME/Desktop/MP4Files
-mkdir -p $HOME/Desktop/JPGFiles
-mkdir -p $HOME/Desktop/PNGFiles
-mkdir -p $HOME/Desktop/TXTFiles
+echo "File watcher script initialized."
+
+watch_dir="$HOME/Desktop/FileWatcherfiles"
+declare -A destination_dirs=(
+    [MP4Files]="mp4"
+    [JPGFiles]="jpg jpeg"
+    [PNGFiles]="png"
+    [TXTFiles]="txt"
+    [PDFFiles]="pdf"
+    [MP3Files]="mp3"
+    [WordFiles]="doc docx"
+    [SpreadsheetFiles]="xls xlsx csv"
+    [PresentationFiles]="ppt pptx"
+    [ZIPFiles]="zip"
+    [HTMLFiles]="html htm"
+)
+
+mkdir -p -- "$watch_dir"
+for directory in "${!destination_dirs[@]}"; do
+    mkdir -p -- "$HOME/Desktop/$directory"
+done
 
 while true; do
-    sleep 1
-    newfile=$(find $HOME/Desktop/FileWatcherfiles -maxdepth 1 -type f -mmin -1)
-    if [[ -n "$newfile" ]]; then
-        echo "File changed!"
-        if [[ "$newfile" = *.mp4 ]]; then
-            mv "$newfile" $HOME/Desktop/MP4Files/
-        elif [[ "$newfile" = *.jpg ]]; then
-            mv "$newfile" $HOME/Desktop/JPGFiles/
-        elif [[ "$newfile" = *.png ]]; then
-            mv "$newfile" $HOME/Desktop/PNGFiles/
-        elif [[ "$newfile" = *.txt ]]; then
-            mv "$newfile" $HOME/Desktop/TXTFiles/
-        else
-            echo "File type not recognized."
+    while IFS= read -r -d '' newfile; do
+        echo "File changed: $newfile"
+
+        filename="${newfile,,}"
+        extension="${filename##*.}"
+        moved=false
+
+        for directory in "${!destination_dirs[@]}"; do
+            for supported_extension in ${destination_dirs[$directory]}; do
+                if [[ "$extension" == "$supported_extension" ]]; then
+                    mv -- "$newfile" "$HOME/Desktop/$directory/"
+                    echo "Moved to $directory"
+                    moved=true
+                    break 2
+                fi
+            done
+        done
+
+        if [[ "$moved" == false ]]; then
+            echo "File type not recognized: $newfile"
         fi
-    fi
+    done < <(find "$watch_dir" -maxdepth 1 -type f -mmin -1 -print0)
+
+    sleep 1
 done
+
 
 
     
