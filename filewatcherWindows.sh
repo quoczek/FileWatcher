@@ -1,30 +1,54 @@
-echo File watcher script initialized.
-read -p "Please enter your username: " username
+#!/usr/bin/env bash
 
-mkdir -p /c/Users/$username/Desktop/FileWatcherfiles
-mkdir -p /c/Users/$username/Desktop/MP4Files
-mkdir -p /c/Users/$username/Desktop/JPGFiles
-mkdir -p /c/Users/$username/Desktop/PNGFiles
-mkdir -p /c/Users/$username/Desktop/TXTFiles
+echo "File watcher script initialized."
+read -r -p "Please enter your username: " username
 
-while true; do
-    sleep 1
-    newfile=$(find /c/Users/$username/Desktop/FileWatcherfiles -maxdepth 1 -type f -mmin -1)
-    if [[ -n "$newfile" ]]; then
-        echo "File changed!"
-        if [[ "$newfile" = *.mp4 ]]; then
-            mv "$newfile" /c/Users/$username/Desktop/MP4Files/
-        elif [[ "$newfile" = *.jpg ]]; then
-            mv "$newfile" /c/Users/$username/Desktop/JPGFiles/
-        elif [[ "$newfile" = *.png ]]; then
-            mv "$newfile" /c/Users/$username/Desktop/PNGFiles/
-        elif [[ "$newfile" = *.txt ]]; then
-            mv "$newfile" /c/Users/$username/Desktop/TXTFiles/
-        else
-            echo "File type not recognized."
-        fi
-    fi
+desktop_dir="/c/Users/$username/Desktop"
+watch_dir="$desktop_dir/FileWatcherfiles"
+declare -A destination_dirs=(
+    [MP4Files]="mp4"
+    [JPGFiles]="jpg jpeg"
+    [PNGFiles]="png"
+    [TXTFiles]="txt"
+    [PDFFiles]="pdf"
+    [MP3Files]="mp3"
+    [WordFiles]="doc docx"
+    [SpreadsheetFiles]="xls xlsx csv"
+    [PresentationFiles]="ppt pptx"
+    [ZIPFiles]="zip"
+    [HTMLFiles]="html htm"
+)
+
+mkdir -p -- "$watch_dir"
+for directory in "${!destination_dirs[@]}"; do
+    mkdir -p -- "$desktop_dir/$directory"
 done
 
+while true; do
+    while IFS= read -r -d '' newfile; do
+        echo "File changed: $newfile"
+
+        filename="${newfile,,}"
+        extension="${filename##*.}"
+        moved=false
+
+        for directory in "${!destination_dirs[@]}"; do
+            for supported_extension in ${destination_dirs[$directory]}; do
+                if [[ "$extension" == "$supported_extension" ]]; then
+                    mv -- "$newfile" "$desktop_dir/$directory/"
+                    echo "Moved to $directory"
+                    moved=true
+                    break 2
+                fi
+            done
+        done
+
+        if [[ "$moved" == false ]]; then
+            echo "File type not recognized: $newfile"
+        fi
+    done < <(find "$watch_dir" -maxdepth 1 -type f -mmin -1 -print0)
+
+    sleep 1
+done
 
     
